@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Employé — Décanteur lamellaire</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f0f4f8; color: #111; }
+    nav {
+      background: #1F4E79; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.5rem; height: 56px; position: sticky; top: 0; z-index: 100;
+    }
+    .nav-title { font-weight: 600; font-size: 16px; }
+    .nav-right  { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .badge-role { background: rgba(255,255,255,.15); padding: 3px 10px; border-radius: 20px; font-size: 12px; }
+    .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; padding: 5px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn-logout:hover { background: rgba(255,255,255,.1); }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h2  { font-size: 22px; font-weight: 600; color: #1F4E79; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #6b7280; margin-bottom: 1.5rem; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+    .kpi { background: #fff; border-radius: 10px; padding: 1rem 1.25rem; border: 1px solid #e5e7eb; }
+    .kpi-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+    .kpi-val   { font-size: 26px; font-weight: 600; color: #1F4E79; }
+    .kpi-unit  { font-size: 13px; font-weight: 400; color: #6b7280; margin-left: 2px; }
+    .kpi-status { font-size: 11px; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-top: 6px; }
+    .ok      { background: #d1fae5; color: #065f46; }
+    .warn    { background: #fef3c7; color: #92400e; }
+    .danger  { background: #fee2e2; color: #991b1b; }
+    .panel { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 1.25rem; margin-bottom: 1rem; }
+    .panel-title { font-size: 15px; font-weight: 600; color: #1F4E79; margin-bottom: 4px; }
+    .panel-sub   { font-size: 12px; color: #6b7280; margin-bottom: 1rem; }
+    .alert { border-radius: 8px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-size: 13px; margin-bottom: 1rem; }
+    .alert-ok     { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+    .alert-danger { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+    .drop-zone {
+      border: 2px dashed #d1d5db; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer;
+      transition: border-color .2s;
+    }
+    .drop-zone:hover { border-color: #1F4E79; }
+    .drop-zone p { font-size: 14px; color: #6b7280; margin-top: 8px; }
+    .drop-zone small { font-size: 12px; color: #9ca3af; }
+    .import-icon { font-size: 36px; color: #9ca3af; }
+    .btn {
+      background: #1F4E79; color: #fff; border: none; border-radius: 8px;
+      padding: 9px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: #16396e; }
+    .btn-outline {
+      background: transparent; color: #1F4E79; border: 1.5px solid #1F4E79; border-radius: 8px;
+      padding: 8px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-outline:hover { background: #eff6ff; }
+    .thresh-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .thresh-row label { font-size: 13px; color: #374151; }
+    .thresh-row input { padding: 8px 10px; border: 1.5px solid #d1d5db; border-radius: 8px; width: 120px; font-size: 14px; }
+    .msg { font-size: 12px; margin-top: 6px; color: #065f46; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #6b7280; text-align: left; padding: 7px 10px; border-bottom: 1px solid #e5e7eb; }
+    td { padding: 8px 10px; border-bottom: 1px solid #f3f4f6; }
+    tr:last-child td { border-bottom: none; }
+    .last-import { font-size: 12px; color: #6b7280; margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title">🏭 Décanteur lamellaire — Supervision</span>
+  <div class="nav-right">
+    <span id="nav-nom">—</span>
+    <span class="badge-role">Employé</span>
+    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<main>
+  <h2>Tableau de bord — Accès employé</h2>
+  <div class="sub" id="last-import-info">Aucune donnée importée pour le moment.</div>
+
+  <div id="alert-box" style="display:none"></div>
+
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-label">Dernière MES</div><div class="kpi-val" id="k-mes">—<span class="kpi-unit">mg/L</span></div><div id="k-mes-st"></div></div>
+    <div class="kpi"><div class="kpi-label">Dernière turbidité</div><div class="kpi-val" id="k-turb">—<span class="kpi-unit">NTU</span></div></div>
+    <div class="kpi"><div class="kpi-label">MES moyenne</div><div class="kpi-val" id="k-avg">—<span class="kpi-unit">mg/L</span></div></div>
+    <div class="kpi"><div class="kpi-label">MES max</div><div class="kpi-val" id="k-max">—<span class="kpi-unit">mg/L</span></div><div id="k-max-st"></div></div>
+    <div class="kpi"><div class="kpi-label">Seuil actuel</div><div class="kpi-val" id="k-seuil">—<span class="kpi-unit">mg/L</span></div></div>
+    <div class="kpi"><div class="kpi-label">Échantillons</div><div class="kpi-val" id="k-n">—</div></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Importer les résultats Excel</div>
+    <div class="panel-sub">Colonnes C (turbidité NTU) et D (MES mg/L), lignes 5 à 24</div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-in').click()">
+      <div class="import-icon">📊</div>
+      <p>Cliquez ou déposez votre fichier Excel ici</p>
+      <small>Format .xlsx</small>
+      <input type="file" id="file-in" accept=".xlsx" style="display:none">
+    </div>
+    <div id="import-msg" class="msg" style="display:none"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Seuil réglementaire MES</div>
+    <div class="panel-sub">Modifie les alertes pour tous les utilisateurs (employés et clients)</div>
+    <div class="thresh-row">
+      <label for="seuil-in">Seuil MES :</label>
+      <input type="number" id="seuil-in" min="0" step="10" value="2000">
+      <span style="font-size:13px;color:#6b7280">mg/L</span>
+      <button class="btn" onclick="saveSeuil()">Enregistrer</button>
+    </div>
+    <div id="seuil-msg" class="msg" style="display:none"></div>
+  </div>
+
+  <div class="panel" id="chart-panel" style="display:none">
+    <div class="panel-title">Graphique — Turbidité et MES par échantillon</div>
+    <div class="panel-sub">Axe gauche : NTU · Axe droit : mg/L · Ligne rouge : seuil</div>
+    <div style="position:relative;width:100%;height:260px;">
+      <canvas id="chart" role="img" aria-label="Graphique turbidité et MES"></canvas>
+    </div>
+  </div>
+
+  <div class="panel" id="table-panel" style="display:none">
+    <div class="panel-title">Tableau des mesures</div>
+    <table>
+      <thead><tr><th>#</th><th>Turbidité (NTU)</th><th>MES (mg/L)</th><th>Statut</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const token = sessionStorage.getItem('token');
+const nom   = sessionStorage.getItem('nom');
+if (!token || sessionStorage.getItem('role') !== 'employe') { window.location.href = '/'; }
+document.getElementById('nav-nom').textContent = nom || '—';
+
+let chartInst = null;
+let seuil = 2000;
+
+function logout() { sessionStorage.clear(); window.location.href = '/'; }
+
+function statusCls(mes, s) { return mes > s ? 'danger' : mes > s * 0.8 ? 'warn' : 'ok'; }
+function statusLbl(cls) { return cls === 'ok' ? 'Conforme' : cls === 'warn' ? 'Proche du seuil' : 'Dépassement'; }
+
+function render(data, s) {
+  seuil = s;
+  document.getElementById('seuil-in').value = s;
+  document.getElementById('k-seuil').innerHTML = s.toLocaleString() + '<span class="kpi-unit">mg/L</span>';
+  if (!data.length) return;
+  const last = data[data.length - 1];
+  const avg  = data.reduce((a,d)=>a+d.mes,0)/data.length;
+  const max  = Math.max(...data.map(d=>d.mes));
+  const maxCls  = statusCls(max, s);
+  const lastCls = statusCls(last.mes, s);
+  document.getElementById('k-mes').innerHTML   = last.mes.toFixed(1) + '<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-turb').innerHTML  = last.turbidity.toFixed(1) + '<span class="kpi-unit">NTU</span>';
+  document.getElementById('k-avg').innerHTML   = avg.toFixed(1) + '<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-max').innerHTML   = max.toFixed(1) + '<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-n').innerHTML     = data.length;
+  document.getElementById('k-mes-st').innerHTML = `<span class="kpi-status ${lastCls}">${statusLbl(lastCls)}</span>`;
+  document.getElementById('k-max-st').innerHTML = `<span class="kpi-status ${maxCls}">${statusLbl(maxCls)}</span>`;
+  const over = data.filter(d => d.mes > s);
+  const box  = document.getElementById('alert-box');
+  box.style.display = 'block';
+  if (over.length) {
+    box.className = 'alert alert-danger';
+    box.textContent = `⚠ ${over.length} échantillon${over.length>1?'s':''} dépassent le seuil de ${s.toLocaleString()} mg/L`;
+  } else {
+    box.className = 'alert alert-ok';
+    box.textContent = `✓ Tous les échantillons sont conformes au seuil de ${s.toLocaleString()} mg/L`;
+  }
+  renderChart(data, s);
+  renderTable(data, s);
+}
+
+function renderChart(data, s) {
+  document.getElementById('chart-panel').style.display = 'block';
+  if (chartInst) { chartInst.destroy(); }
+  chartInst = new Chart(document.getElementById('chart'), {
+    type: 'line',
+    data: {
+      labels: data.map((_,i)=>`#${i+1}`),
+      datasets: [
+        { label:'Turbidité NTU', data: data.map(d=>+d.turbidity.toFixed(2)), borderColor:'#2563eb', borderWidth:2, pointRadius:4, pointBackgroundColor:'#2563eb', tension:0.3, yAxisID:'y1', fill:false },
+        { label:'MES mg/L',      data: data.map(d=>+d.mes.toFixed(2)),       borderColor:'#059669', borderWidth:2, pointRadius:4, pointBackgroundColor:'#059669', tension:0.3, yAxisID:'y2', fill:false },
+        { label:'Seuil',         data: data.map(()=>s), borderColor:'#dc2626', borderWidth:1.5, borderDash:[6,4], pointRadius:0, yAxisID:'y2', fill:false }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:  {ticks:{font:{size:11},color:'#6b7280'},grid:{color:'#f3f4f6'}},
+        y1: {position:'left',  title:{display:true,text:'NTU',color:'#2563eb',font:{size:11}}, ticks:{color:'#2563eb',font:{size:11}}, grid:{color:'#f3f4f6'}},
+        y2: {position:'right', title:{display:true,text:'mg/L',color:'#059669',font:{size:11}}, ticks:{color:'#059669',font:{size:11}}, grid:{drawOnChartArea:false}}
+      }
+    }
+  });
+}
+
+function renderTable(data, s) {
+  document.getElementById('table-panel').style.display = 'block';
+  document.getElementById('tbody').innerHTML = data.map((d,i)=>{
+    const cls = statusCls(d.mes, s);
+    return `<tr><td>${i+1}</td><td>${d.turbidity.toFixed(1)}</td><td>${d.mes.toFixed(1)}</td><td><span class="kpi-status ${cls}">${statusLbl(cls)}</span></td></tr>`;
+  }).join('');
+}
+
+async function importFile(file) {
+  const msg = document.getElementById('import-msg');
+  const fd  = new FormData();
+  fd.append('fichier', file);
+  msg.style.display = 'block';
+  msg.style.color   = '#6b7280';
+  msg.textContent   = 'Import en cours…';
+  try {
+    const r = await fetch('/api/import', { method:'POST', headers:{'Authorization':'Bearer '+token}, body:fd });
+    const d = await r.json();
+    if (!r.ok) { msg.style.color='#dc2626'; msg.textContent='Erreur : '+d.error; return; }
+    msg.style.color = '#065f46';
+    msg.textContent = `✓ ${d.message}`;
+    await loadData();
+  } catch { msg.style.color='#dc2626'; msg.textContent='Erreur réseau.'; }
+}
+
+async function saveSeuil() {
+  const s   = document.getElementById('seuil-in').value;
+  const msg = document.getElementById('seuil-msg');
+  const r = await fetch('/api/seuil', { method:'POST', headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'}, body:JSON.stringify({seuil:s}) });
+  const d = await r.json();
+  msg.style.display = 'block';
+  if (!r.ok) { msg.style.color='#dc2626'; msg.textContent='Erreur : '+d.error; }
+  else { msg.style.color='#065f46'; msg.textContent='✓ Seuil mis à jour.'; await loadData(); }
+}
+
+async function loadData() {
+  try {
+    const r = await fetch('/api/data', {headers:{'Authorization':'Bearer '+token}});
+    if (r.status === 401) { logout(); return; }
+    const d = await r.json();
+    if (d.lastImport) {
+      document.getElementById('last-import-info').textContent =
+        `Dernière importation : ${new Date(d.lastImport).toLocaleString('fr-FR')} par ${d.importedBy}`;
+    }
+    render(d.data, d.seuil);
+  } catch {}
+}
+
+document.getElementById('file-in').addEventListener('change', e => { if(e.target.files[0]) importFile(e.target.files[0]); });
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor='#1F4E79'; });
+dz.addEventListener('dragleave', () => dz.style.borderColor='');
+dz.addEventListener('drop', e => { e.preventDefault(); dz.style.borderColor=''; if(e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]); });
+
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>

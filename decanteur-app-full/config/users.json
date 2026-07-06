@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "nom": "Admin Employé",
+    "login": "employe1",
+    "motdepasse_hash": "$2a$10$X9vY2qZ3kL1mN4pO5rS6tOeWqRtYuIoPaS7dFgHjKlZxCvBnM8qW2",
+    "role": "employe",
+    "actif": true,
+    "_note": "Mot de passe par défaut : Employe2024! — À CHANGER via le script create-user.js"
+  },
+  {
+    "id": 2,
+    "nom": "Client Démo",
+    "login": "client1",
+    "motdepasse_hash": "$2a$10$A1bC2dE3fG4hI5jK6lM7nOp8qR9sT0uV1wX2yZ3aB4cD5eF6gH7iJ",
+    "role": "client",
+    "actif": true,
+    "_note": "Mot de passe par défaut : Client2024! — À CHANGER via le script create-user.js"
+  }
+]

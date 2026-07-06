@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Qualité du rejet — Décanteur lamellaire</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; background: #f0f4f8; color: #111; }
+    nav {
+      background: #0f5a2e; color: #fff;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 1.5rem; height: 56px;
+    }
+    .nav-title { font-weight: 600; font-size: 16px; }
+    .nav-right  { display: flex; align-items: center; gap: 16px; font-size: 13px; }
+    .badge-role { background: rgba(255,255,255,.15); padding: 3px 10px; border-radius: 20px; font-size: 12px; }
+    .btn-logout { background: transparent; border: 1px solid rgba(255,255,255,.4); color: #fff; padding: 5px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn-logout:hover { background: rgba(255,255,255,.1); }
+    main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+    h2  { font-size: 22px; font-weight: 600; color: #0f5a2e; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #6b7280; margin-bottom: 1.5rem; }
+    .conformity-banner {
+      border-radius: 12px; padding: 1.5rem; text-align: center; margin-bottom: 1.5rem;
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .banner-ok     { background: #d1fae5; border: 2px solid #6ee7b7; }
+    .banner-danger { background: #fee2e2; border: 2px solid #fca5a5; }
+    .banner-icon { font-size: 48px; line-height: 1; }
+    .banner-title { font-size: 20px; font-weight: 700; }
+    .banner-title-ok     { color: #065f46; }
+    .banner-title-danger { color: #991b1b; }
+    .banner-sub { font-size: 14px; color: #6b7280; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap: 12px; margin-bottom: 1.5rem; }
+    .kpi { background: #fff; border-radius: 10px; padding: 1rem 1.25rem; border: 1px solid #e5e7eb; }
+    .kpi-label { font-size: 12px; color: #6b7280; margin-bottom: 6px; }
+    .kpi-val   { font-size: 28px; font-weight: 600; color: #111; }
+    .kpi-unit  { font-size: 13px; font-weight: 400; color: #6b7280; margin-left: 2px; }
+    .kpi-note  { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+    .ok      { color: #065f46; }
+    .danger  { color: #991b1b; }
+    .panel { background: #fff; border-radius: 10px; border: 1px solid #e5e7eb; padding: 1.25rem; margin-bottom: 1rem; }
+    .panel-title { font-size: 15px; font-weight: 600; color: #111; margin-bottom: 4px; }
+    .panel-sub   { font-size: 12px; color: #6b7280; margin-bottom: 1rem; }
+    .seuil-pill {
+      display: inline-block; background: #eff6ff; color: #1d4ed8;
+      border: 1px solid #bfdbfe; border-radius: 20px;
+      padding: 4px 12px; font-size: 12px; font-weight: 600; margin-bottom: 1rem;
+    }
+    .empty { text-align:center; color:#9ca3af; padding:2rem; font-size:14px; }
+    .last-update { font-size:12px; color:#9ca3af; text-align:right; margin-top:6px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="nav-title">Qualité du rejet — Décanteur lamellaire</span>
+  <div class="nav-right">
+    <span id="nav-nom">—</span>
+    <span class="badge-role">Accès client</span>
+    <button class="btn-logout" onclick="logout()">Déconnexion</button>
+  </div>
+</nav>
+
+<main>
+  <h2>Résultats de conformité</h2>
+  <div class="sub" id="last-update">Chargement des données…</div>
+
+  <div id="banner" class="conformity-banner banner-ok" style="display:none">
+    <div class="banner-icon" id="banner-icon">—</div>
+    <div class="banner-title" id="banner-title">—</div>
+    <div class="banner-sub"  id="banner-sub">—</div>
+  </div>
+
+  <div id="no-data" class="empty" style="display:none">
+    Aucune donnée disponible pour le moment.<br>
+    Les résultats apparaîtront dès qu'un employé aura importé le fichier d'analyse.
+  </div>
+
+  <div id="content" style="display:none">
+    <div class="seuil-pill" id="seuil-pill">Seuil réglementaire : — mg/L</div>
+
+    <div class="kpi-row">
+      <div class="kpi">
+        <div class="kpi-label">MES — dernière mesure</div>
+        <div class="kpi-val" id="k-mes">—<span class="kpi-unit">mg/L</span></div>
+        <div class="kpi-note">Concentration en matières en suspension</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">MES — valeur maximale</div>
+        <div class="kpi-val" id="k-max">—<span class="kpi-unit">mg/L</span></div>
+        <div class="kpi-note" id="k-max-note"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">MES — valeur moyenne</div>
+        <div class="kpi-val" id="k-avg">—<span class="kpi-unit">mg/L</span></div>
+        <div class="kpi-note">Sur l'ensemble des échantillons</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Nombre d'échantillons</div>
+        <div class="kpi-val" id="k-n">—</div>
+        <div class="kpi-note">Analysés sur la période</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">Évolution de la concentration en MES</div>
+      <div class="panel-sub">Ligne rouge pointillée : seuil réglementaire de rejet</div>
+      <div style="position:relative;width:100%;height:240px;">
+        <canvas id="chart" role="img" aria-label="Graphique MES par échantillon"></canvas>
+      </div>
+    </div>
+    <div class="last-update" id="last-update-detail"></div>
+  </div>
+</main>
+
+<script>
+const token = sessionStorage.getItem('token');
+const nom   = sessionStorage.getItem('nom');
+if (!token || sessionStorage.getItem('role') !== 'client') { window.location.href = '/'; }
+document.getElementById('nav-nom').textContent = nom || '—';
+
+let chartInst = null;
+
+function logout() { sessionStorage.clear(); window.location.href = '/'; }
+
+function render(data, seuil, lastImport) {
+  document.getElementById('no-data').style.display  = data.length ? 'none' : 'block';
+  document.getElementById('content').style.display  = data.length ? 'block' : 'none';
+  document.getElementById('banner').style.display   = data.length ? 'flex' : 'none';
+  if (!data.length) return;
+
+  const last = data[data.length - 1];
+  const avg  = data.reduce((a,d)=>a+d.mes,0)/data.length;
+  const max  = Math.max(...data.map(d=>d.mes));
+  const over = data.filter(d=>d.mes>seuil).length;
+  const conforme = over === 0;
+
+  const banner = document.getElementById('banner');
+  banner.className = 'conformity-banner ' + (conforme ? 'banner-ok' : 'banner-danger');
+  document.getElementById('banner-icon').textContent  = conforme ? '✅' : '⚠️';
+  document.getElementById('banner-title').textContent = conforme ? 'Rejet conforme' : 'Dépassement détecté';
+  document.getElementById('banner-title').className   = 'banner-title ' + (conforme ? 'banner-title-ok' : 'banner-title-danger');
+  document.getElementById('banner-sub').textContent   = conforme
+    ? `Tous les échantillons respectent le seuil de ${seuil.toLocaleString()} mg/L`
+    : `${over} échantillon${over>1?'s':''} dépassent le seuil de ${seuil.toLocaleString()} mg/L`;
+
+  document.getElementById('seuil-pill').textContent  = `Seuil réglementaire : ${seuil.toLocaleString()} mg/L`;
+  document.getElementById('k-mes').innerHTML = last.mes.toFixed(1)+'<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-max').innerHTML = max.toFixed(1)+'<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-avg').innerHTML = avg.toFixed(1)+'<span class="kpi-unit">mg/L</span>';
+  document.getElementById('k-n').textContent = data.length;
+  document.getElementById('k-max-note').textContent = max > seuil ? '⚠ Dépasse le seuil' : '✓ Sous le seuil';
+  document.getElementById('k-max-note').className   = 'kpi-note ' + (max > seuil ? 'danger' : 'ok');
+
+  if (lastImport) {
+    document.getElementById('last-update').textContent = `Données du ${new Date(lastImport).toLocaleDateString('fr-FR', {day:'numeric',month:'long',year:'numeric'})}`;
+    document.getElementById('last-update-detail').textContent = `Dernière mise à jour : ${new Date(lastImport).toLocaleString('fr-FR')}`;
+  }
+
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart(document.getElementById('chart'), {
+    type: 'line',
+    data: {
+      labels: data.map((_,i)=>`#${i+1}`),
+      datasets: [
+        { label:'MES mg/L', data:data.map(d=>+d.mes.toFixed(2)), borderColor:'#059669', borderWidth:2.5, pointRadius:5, pointBackgroundColor:'#059669', tension:0.3, fill:false },
+        { label:'Seuil',    data:data.map(()=>seuil), borderColor:'#dc2626', borderWidth:1.5, borderDash:[6,4], pointRadius:0, fill:false }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ ticks:{font:{size:11},color:'#6b7280'}, grid:{color:'#f3f4f6'} },
+        y:{ title:{display:true,text:'MES (mg/L)',font:{size:11},color:'#6b7280'}, ticks:{font:{size:11},color:'#6b7280'}, grid:{color:'#f3f4f6'} }
+      }
+    }
+  });
+}
+
+async function loadData() {
+  try {
+    const r = await fetch('/api/data', {headers:{'Authorization':'Bearer '+token}});
+    if (r.status === 401) { logout(); return; }
+    const d = await r.json();
+    render(d.data, d.seuil, d.lastImport);
+  } catch {}
+}
+
+loadData();
+setInterval(loadData, 30000);
+</script>
+</body>
+</html>
