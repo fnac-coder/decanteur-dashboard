@@ -2,8 +2,8 @@
   {
     "id": 1,
     "nom": "Admin Employé",
-    "login": "employe1",
-    "motdepasse_hash": "$2a$10$X9vY2qZ3kL1mN4pO5rS6tOeWqRtYuIoPaS7dFgHjKlZxCvBnM8qW2",
+    "login": "afezenganguem",
+    "motdepasse_hash": "$2a$10$4VGpT00vP9yydKLmrjokie4dG4swjeHtFD251G80Jc2ebToPJHTdG",
     "role": "employe",
     "actif": true,
     "_note": "Mot de passe par défaut : Employe2024! — À CHANGER via le script create-user.js"
