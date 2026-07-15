@@ -9,6 +9,15 @@
     "_note": "Mot de passe par défaut : Employe2024! — À CHANGER via le script create-user.js"
   },
   {
+    "id":3,
+    "nom": "Employé 2",
+    "login": "gudavid",
+    "motdepasse_hash": "$2a$10$SoZHYYlRujjIZxfCtZ9MGeiOZbQZchquc0ghGBpZx8D2qK0RitieG",
+    "role": "client",
+    "actif": "true",
+    "_note": "Mot de passe par défaut : Employe2024! — À CHANGER via le script create-user.js"
+  },
+  {
     "id": 2,
     "nom": "Client Démo",
     "login": "client1",
